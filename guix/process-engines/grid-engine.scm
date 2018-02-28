@@ -62,7 +62,6 @@ PROCEDURE's imported modules in its search path."
              "Please set the run-time information for this process.")
       (let* ((name (process-full-name proc))
              (exp (process-procedure proc))
-                                        ;(out (process-output-path proc))
              (packages (process-package-inputs proc))
              (time     (complexity-time (process-complexity proc)))
              (space    (complexity-space (process-complexity proc)))
@@ -112,10 +111,6 @@ PROCEDURE's imported modules in its search path."
                 ;; We can start writing the Scheme code.
                 ;; We rely on Bash for this to work.
                 (format port "read -r -d '' CODE <<EOF~%")
-                ;; The destination can be outside of the store.
-                ;; Note: We have to mount this location when building inside
-                ;; a container.
-                ;;(format port "~a" (ungexp out-str))
                 ;; Change to the correct output directory.
                 ;; We use the pretty-printer so that users can debug their
                 ;; procedures more easily.

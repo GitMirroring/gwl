@@ -96,7 +96,6 @@
   (data-inputs      process-data-inputs    (default #f))
 
   ;; Outputs can be anything, but are mostly files (I guess).
-  (output-path      process-output-path    (default #f))
   (outputs          process-output         (default #f))
 
   (run-time         process-complexity     (default #f))

@@ -70,14 +70,6 @@
                 (lambda (opt name arg result)
                   (alist-cons 'engine arg
                               (alist-delete 'engine result))))
-        (option '(#\i "input") #t #f
-                (lambda (opt name arg result)
-                  (alist-cons 'input arg
-                              (alist-delete 'input result))))
-        (option '(#\o "output") #t #f
-                (lambda (opt name arg result)
-                  (alist-cons 'output arg
-                              (alist-delete 'output result))))
         (option '(#\p "prepare") #t #f
                 (lambda (opt name arg result)
                   (alist-cons 'query 'prepare

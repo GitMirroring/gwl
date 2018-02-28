@@ -28,11 +28,8 @@
             workflow-name
             workflow-full-name
             workflow-version
-            workflow-input
-            workflow-output
             workflow-processes
             workflow-restrictions
-            workflow-arguments
             workflow-synopsis
             workflow-description
 
@@ -40,7 +37,10 @@
 
             workflow-run-order
             workflow-prepare
-            workflow-run))
+            workflow-run
+
+            workflow-individual-execution?
+            workflow-internal-process-iterator))
 
 ;;; ---------------------------------------------------------------------------
 ;;; RECORD TYPES
@@ -51,34 +51,22 @@
   workflow?
 
   ;; Basic information about the workflow
-  (name workflow-name)
-  (version workflow-version           (default ""))
-  (synopsis workflow-synopsis         (default ""))
-  (description workflow-description   (default ""))
+  (name                  workflow-name)
+  (version               workflow-version               (default ""))
+  (synopsis              workflow-synopsis              (default ""))
+  (description           workflow-description           (default ""))
 
-  ;; The input and output of a workfow will be passed to each starting process.
-  ;; This can be files or directories, depending on what the workflow expects.
-  (input workflow-input               (default #f))
-  (output workflow-output             (default #f))
-
-  ;; Processes are functions taking two parameters (input and output) that
-  ;; return a <process> record type.
-  (processes workflow-processes)
+  ;; Processes are <process> record types.
+  (processes             workflow-processes)
 
   ;; Processes can depend on each other.  By defining dependency pairs
   ;; in the form (A B) where A must be executed after B.
-  (restrictions workflow-restrictions (default '()))
+  (restrictions          workflow-restrictions          (default '()))
 
-  ;; Arguments are literally command-line arguments that can be passed
-  ;; when executing a specific workflow.  This allows users to turn features
-  ;; off and on, and pass an input and output directory.
-  ;;
-  ;; The arguments are passed as a list to the workflow record.
-  (arguments workflow-arguments       (default #f))
-
-  ;; When a workflow requires additional code to execute, it can be
-  ;; specified in the following field.
-  (execution workflow-execution       (default #f)))
+  ;; When processes are dynamically defined in a workflow (for example using
+  ;; “map”), users cannot run each process individually.  The following
+  ;; property is an on/off switch to enable users to run individual processes.
+  (individual-execution? workflow-individual-execution? (default #t)))
 
 (define (workflow-full-name arg)
   "Writes the name and version as a single string of PROCESS to PORT."
@@ -121,10 +109,8 @@ processes that can be executed in parallel."
   "Runs WORKFLOW using ENGINE."
   (let ((order (workflow-run-order workflow #:parallel? parallel?)))
     (if (not order)
-        (begin
-          (display "Sorry, I cannot determine the order in which to ")
-          (display "execute the processes.")
-          (newline))
+        (simple-format #t "Sorry, I cannot determine the order in ~a~%"
+                          "which to execute the processes.")
         (if parallel?
             (for-each (lambda (step)
                         (for-each (lambda (process)
@@ -147,3 +133,12 @@ processes that can be executed in parallel."
 (define* (workflow-run workflow engine #:key (parallel? #t))
   (fold-workflow-processes workflow engine process->script->run
                            #:parallel? parallel?))
+
+;; This defines a closure that when called, returns a number upped by 1
+;; since the previous call.  It is used to construct symbol names
+;; for processes defined inside a workflow.
+(define workflow-internal-process-iterator
+  (let ((number 0))
+    (lambda ()
+      (set! number (1+ number))
+      (number->string number))))
