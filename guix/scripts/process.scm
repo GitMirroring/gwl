@@ -19,8 +19,10 @@
   #:use-module (guix scripts)
   #:use-module (guix utils)
   #:use-module (guix processes)
+  #:use-module (guix workflows)
   #:use-module (guix process-engines)
   #:use-module (gnu processes)
+  #:use-module (gnu workflows)
   #:use-module (ice-9 match)
   #:use-module (ice-9 vlist)
   #:use-module (srfi srfi-37)
@@ -54,11 +56,46 @@
                            (vhash-cons (format #f "~a (~a)"
                                                (process-name p)
                                                (process-version p)) p r)))
-                     vlist-null)))
-    (vlist-for-each (lambda (pair)
-                      (format #t "  * ~a~%" (car pair)))
-                    processes))
-  (newline))
+                     vlist-null))
+        (wfs (fold-workflows
+              (lambda (p r)
+                (if (string= (workflow-version p) "")
+                    (vhash-cons (format #f "~a" (workflow-name p)) p r)
+                    (vhash-cons (format #f "~a (~a)"
+                                        (workflow-name p)
+                                        (workflow-version p)) p r)))
+              vlist-null)))
+
+    ;; Display processes outside of workflows
+    (unless (vlist-null? processes)
+      (format #t "Individual processes:~%")
+      (vlist-for-each (lambda (pair)
+                        (format #t "* ~a~%" (car pair)))
+                      processes)
+      (newline))
+
+    ;; Display processes per workflow (if any)
+    (unless (vlist-null? wfs)
+      (format #t "Per workflow:~%")
+      (vlist-for-each
+       (lambda (pair)
+         (format #t "* ~a~%" (car pair))
+         (for-each (lambda (proc)
+                     (if (string= (process-version proc) "")
+                         (format #t "  - ~a~%" (process-name proc))
+                         (format #t "  - ~a (~a)~%"
+                                 (process-name proc)
+                                 (process-version proc))))
+                   (workflow-processes (cdr pair))))
+       wfs)
+      (newline))
+
+    ;; Display instructions to set GUIX_WORKFLOW_PATH if no
+    ;; process or workflow could be found.
+    (when (and (not processes)
+               (not wfs))
+      (format #t "No processes could be found.  ~a~%~%"
+                 "Try setting GUIX_WORKFLOW_PATH."))))
 
 (define %options
   ;; List of command-line options.
