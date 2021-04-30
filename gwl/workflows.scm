@@ -28,6 +28,7 @@
   #:use-module (guix monads)
   #:use-module (guix store)
   #:use-module (guix gexp)
+  #:use-module (drmaa v1 high)
   #:use-module ((guix derivations)
                 #:select (built-derivations
                           derivation-outputs
@@ -586,7 +587,14 @@ container."
                              (G_ "Executing: ~{~a ~}~%") command)
 
                   (let* ((status   (run-process-command command))
+                         (signal   (status:term-sig status))
                          (exit-val (status:exit-val status)))
+                    (when signal
+                      (log-event 'error
+                                 (G_ "process `~a' termined with signal ~a.~%")
+                                 (process-name process)
+                                 signal)
+                      (exit exit-val))
                     (unless (zero? exit-val)
                       (log-event 'error
                                  (G_ "process `~a' failed with return value ~a.~%")
@@ -614,8 +622,101 @@ container."
                   ;; Link files to the cache.
                   (for-each (cut cache! <> cache-prefix)
                             (process-outputs process))))))))
+
+  ;; TODO: merge with "run" procedure.
+  (define (run-drmaa process)
+    (let ((cache-prefix (process->cache-prefix process)))
+      (if (cached? process)
+          (if dry-run?
+              (begin
+                (log-event 'execute
+                           (G_ "Would skip process \"~a\" (cached at ~a).~%")
+                           (process-name process)
+                           cache-prefix)
+                #false)
+              (begin
+                (log-event 'execute
+                           (G_ "Skipping process \"~a\" (cached at ~a).~%")
+                           (process-name process)
+                           cache-prefix)
+                ;; TODO: mount the cache directory in the container
+                ;; if containerized.  Otherwise link files from
+                ;; cache to expected location.
+                (for-each (cut restore! <> cache-prefix)
+                          (process-outputs process))
+                #false))
+
+          ;; Not cached: execute the process!
+          (let* ((built-script (script-for-process process))
+                 (command (runner (list built-script
+                                        (format #false "'~S'"
+                                                (process->script-arguments process))))))
+            (if dry-run?
+                (begin
+                  (log-event 'execute
+                             (G_ "Would execute: ~{~a ~}~%") command)
+                  #false)
+                (begin
+                  (log-event 'execute
+                             (G_ "Executing: ~{~a ~}~%") command)
+
+                  (let ((jid
+                         (run-job
+                          (job-template #:job-name "whatever"
+                                        #:remote-command built-script
+                                        #:arguments
+                                        (list
+                                         (format #false "'~S'"
+                                                 (process->script-arguments process))))))
+                        (continuation
+                         (lambda ()
+                           ;; Abort if declared outputs are missing.
+                           (for-each (lambda (output)
+                                       (let ((canonical-name (if (absolute-file-name? output)
+                                                                 output
+                                                                 (string-append (getcwd) "/" output))))
+                                         (unless (file-exists? canonical-name)
+                                           (log-event 'error
+                                                      (G_ "process `~a' failed to produce output ~a.~%")
+                                                      (process-name process)
+                                                      output)
+                                           (exit 1))))
+                                     (process-outputs process))
+
+                           ;; Link files to the cache.
+                           (for-each (cut cache! <> cache-prefix)
+                                     (process-outputs process)))))
+                    (list jid continuation))))))))
+
   ((workflow-before workflow))
-  (fold (workflow-kons run)
-        '()
-        (computed-workflow-ordered-processes computed-workflow))
+  (if (getenv "GWL_USE_DRMAA")
+      (with-drmaa-session
+       (for-each (lambda (batch)
+                   (call-with-values
+                       ;; Queue up the jobs for this batch.
+                       (lambda ()
+                         (unzip2
+                          (filter identity
+                                  (match batch
+                                    ((? list? batch)
+                                     (map run-drmaa batch))
+                                    (single
+                                     (list (run-drmaa single)))))))
+                     (lambda (jids continuations)
+                       (unless (null? jids)
+                         ;; Start the jobs!
+                         (for-each (lambda (jid)
+                                     (control jid 'release))
+                                   jids)
+                         
+                         ;; Wait for the jobs to run to completion
+                         (synchronize jids))
+
+                       ;; Run final checks
+                       (for-each (lambda (continuation) (continuation))
+                                 continuations))))
+                 (computed-workflow-ordered-processes computed-workflow)))
+      (fold (workflow-kons run)
+            '()
+            (computed-workflow-ordered-processes computed-workflow)))
   ((workflow-after workflow)))
