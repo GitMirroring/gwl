@@ -116,7 +116,8 @@ this Guile to run scripts."
     (and=> (assoc-ref (inferior-package-native-inputs (build-time-guix))
                       "guile") first)))
 
-(define (default-guile-derivation)
-  (inferior-package-derivation
-   (inferior-store)
-   (default-guile)))
+(define default-guile-derivation
+  (mlambda ()
+    (inferior-package-derivation
+     (inferior-store)
+     (default-guile))))

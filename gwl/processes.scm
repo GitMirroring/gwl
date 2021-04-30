@@ -25,11 +25,13 @@
                 #:select
                 (profile
                  manifest-search-paths
+                 %default-profile-hooks
                  packages->manifest))
   #:use-module ((guix search-paths)
                 #:select
                 (search-path-specification->sexp))
   #:use-module (guix gexp)
+  #:use-module (guix memoization)
   #:use-module ((guix modules)
                 #:select (source-module-closure))
   #:use-module (ice-9 format)
@@ -632,6 +634,18 @@ tags if WITH-TAGS? is #FALSE or missing."
     (values  . ,(process-values process))
     (name    . ,(process-name process))))
 
+;; This speeds up manifest generation for identical process
+;; environments.
+(define packages->manifest*
+  (memoize packages->manifest))
+
+(define search-paths-for-manifest
+  (mlambda (manifest)
+    (delete-duplicates
+     (map search-path-specification->sexp
+          (manifest-search-paths manifest)))))
+
+;; TODO: this is a little too slow
 (define* (process->script process
                           #:key
                           containerize?
@@ -642,11 +656,15 @@ PROCESS."
   (let* ((name         (process-full-name process))
          (packages     (cons (bash-minimal)
                              (process-packages process)))
-         (manifest     (packages->manifest packages))
-         (profile      (profile (content manifest)))
-         (search-paths (delete-duplicates
-                        (map search-path-specification->sexp
-                             (manifest-search-paths manifest))))
+         (manifest     (packages->manifest* packages))
+         (profile      (profile (content manifest)
+                                (hooks
+                                 (remove
+                                  (lambda (proc)
+                                    (member (procedure-name proc)
+                                            '(info-dir-file manual-database)))
+                                  %default-profile-hooks))))
+         (search-paths (search-paths-for-manifest manifest))
          (out          (process-output-path process))
          (exp
           (with-imported-modules (source-module-closure (script-modules))
