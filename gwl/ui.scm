@@ -55,11 +55,14 @@
           (colorize-string prefix colors))
         identity))
 
+  (define now (current-time))
   (if (location? location)
-      (format (current-error-port) "~a: ~a"
+      (format (current-error-port) "[~a] ~a: ~a"
+              now
               (location-color (location->string location))
               (prefix-color prefix))
-      (format (current-error-port) "~a"
+      (format (current-error-port) "[~a] ~a"
+              now
               (prefix-color prefix))))
 
 (define (log-event type . message)
