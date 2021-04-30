@@ -181,7 +181,13 @@ modify the load path of the current process."
        (_assert       (not (null? package-names)))
        (manifest      (packages->manifest
                        (map lookup-package package-names)))
-       (profile       (profile (content manifest)))
+       (profile       (profile (content manifest)
+                               (hooks
+                                (remove
+                                 (lambda (proc)
+                                   (member (procedure-name proc)
+                                           '(info-dir-file manual-database)))
+                                 %default-profile-hooks))))
        (profile-directory
         (parameterize ((%guile-for-build (default-guile-derivation)))
           (log-event 'info (G_ "Building workflow profile.~%"))
