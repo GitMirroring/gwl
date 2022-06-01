@@ -69,7 +69,9 @@
              abs-example))))
 
 (define-syntax-rule (test-example example)
-  (test-assert example (run-example example)))
+  (test-assert example
+    (or (getenv "GWL_SKIP_INTEGRATION_TESTS")
+        (run-example example))))
 
 (test-begin "examples")
 
