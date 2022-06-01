@@ -497,13 +497,14 @@ arguments."
         (gnu build linux-container)
         (gnu system file-systems)
         (guix build utils)
-        (guix search-paths))
+        (guix search-paths)
+        (ice-9 match))
       '((guix search-paths))))
 
-(define* (containerize script #:key inputs outputs)
-  "Call SCRIPT, a program-file object, in a G-expression that sets up
-a container where the provided INPUTS are available (in addition to
-all store items needed for execution).  OUTPUTS are copied outside of
+(define (containerize script)
+  "Call SCRIPT, a program-file object, in a G-expression that sets up a
+container where the provided inputs are available (in addition to all
+store items needed for execution).  All outputs are copied outside of
 the container."
   (with-imported-modules (source-module-closure
                           (script-modules 'container))
@@ -511,7 +512,8 @@ the container."
         (use-modules (gnu build accounts)
                      (gnu build linux-container)
                      (gnu system file-systems)
-                     (guix build utils))
+                     (guix build utils)
+                     (ice-9 match))
         (define (location->file-system source target writable?)
           (file-system
             (device source)
@@ -534,44 +536,48 @@ the container."
                (groups (list (group-entry (name "users") (gid gid))
                              (group-entry (gid 65534) ;the overflow GID
                                           (name "overflow")))))
-          (call-with-container
-              (append %container-file-systems
-                      ;; Current directory for final outputs
-                      (list (location->file-system
-                             (canonicalize-path ".") "/gwl" #t))
-                      (map (lambda (location)
-                             (location->file-system location location #f))
-                           (append (call-with-input-file #$(references-file script) read)
-                                   '#$inputs)))
-            (lambda ()
-              (unless (file-exists? "/bin/sh")
-                (unless (file-exists? "/bin")
-                  (mkdir "/bin"))
-                (symlink #$(file-append (bash-minimal) "/bin/sh") "/bin/sh"))
+          (match (command-line)
+            ((_ (= (lambda (s) (call-with-input-string s read))
+                   #{ %gwl process-arguments}#) . rest)
+             (call-with-container
+                 (append %container-file-systems
+                     ;; Current directory for final outputs
+                     (list (location->file-system
+                            (canonicalize-path ".") "/gwl" #t))
+                   (map (lambda (location)
+                          (location->file-system location location #f))
+                        (append (call-with-input-file #$(references-file script) read)
+                            (assoc-ref #{ %gwl process-arguments}# 'inputs))))
+               (lambda ()
+                 (unless (file-exists? "/bin/sh")
+                   (unless (file-exists? "/bin")
+                     (mkdir "/bin"))
+                   (symlink #$(file-append (bash-minimal) "/bin/sh") "/bin/sh"))
 
-              ;; Setup directory for temporary files.
-              (mkdir-p "/tmp")
-              (for-each (lambda (var)
-                          (setenv var "/tmp"))
-                        '("TMPDIR" "TEMPDIR"))
+                 ;; Setup directory for temporary files.
+                 (mkdir-p "/tmp")
+                 (for-each (lambda (var)
+                             (setenv var "/tmp"))
+                           '("TMPDIR" "TEMPDIR"))
 
-              ;; Create a dummy /etc/passwd to satisfy applications that demand
-              ;; to read it.
-              (unless (file-exists? "/etc")
-                (mkdir "/etc"))
-              (write-passwd (list passwd))
-              (write-group groups)
+                 ;; Create a dummy /etc/passwd to satisfy applications that demand
+                 ;; to read it.
+                 (unless (file-exists? "/etc")
+                   (mkdir "/etc"))
+                 (write-passwd (list passwd))
+                 (write-group groups)
 
-              (apply system* #$script (cdr (command-line)))
+                 (apply system* #$script (cdr (command-line)))
 
-              ;; Copy generated files to final directory.
-              (for-each (lambda (output)
-                          (let ((target (string-append "/gwl/" output)))
-                            (mkdir-p (dirname target))
-                            (copy-file output target)))
-                        (filter file-exists? '#$outputs)))
-            #:guest-uid uid
-            #:guest-gid gid)))))
+                 ;; Copy generated files to final directory.
+                 (for-each (lambda (output)
+                             (let ((target (string-append "/gwl/" output)))
+                               (mkdir-p (dirname target))
+                               (copy-file output target)))
+                           (filter file-exists?
+                                   (assoc-ref #{ %gwl process-arguments}# 'outputs))))
+               #:guest-uid uid
+               #:guest-gid gid)))))))
 
 ;;; ---------------------------------------------------------------------------
 ;;; ADDITIONAL FUNCTIONS
@@ -675,15 +681,7 @@ PROCESS."
          (computed-script
           (if containerize?
               (program-file (string-append "gwl-" name "-container.scm")
-                            (containerize script
-                                          #:inputs
-                                          (append
-                                           ;; Data inputs
-                                           (process-inputs process)
-                                           ;; Files mapped to free inputs
-                                           input-files)
-                                          #:outputs
-                                          (process-outputs process))
+                            (containerize script)
                             #:guile (default-guile))
               script)))
     computed-script))
