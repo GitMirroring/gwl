@@ -89,5 +89,10 @@
     read-wisp))
 
 (test-example "extended-example-workflow.w")
+(test-example "extended-example-workflow.scm")
+(test-example "example-workflow.w")
+(test-example "example-workflow.scm")
+(test-example "simple-wisp.w")
+(test-example "simple.scm")
 
 (test-end "examples")
