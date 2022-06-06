@@ -250,7 +250,7 @@ servers.")
    (generate-cmdtree? #false)
    (version "@PACKAGE_VERSION@")
    (license gpl3+)
-   (copyright '(2016 2017 2018 2019 2020))
+   (copyright '(2016 2017 2018 2019 2020 2021 2022))
    (author "Guix Workflow Language authors")))
 
 ;; This is useful for REPL sessions where %config is not initialized
