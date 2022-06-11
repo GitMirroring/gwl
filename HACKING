@@ -33,3 +33,15 @@ When pushing a commit on behalf of somebody else, please add a
 Signed-off-by line at the end of the commit log message (e.g. with
 git am --signoff’).  This improves tracking of who did what.
 
+
+* Running tests
+
+The =tests= directory contains unit tests and integration tests.  The integration tests require a working installation of Guix at test time.  The DRMAA tests require a local setup of the Slurm cluster scheduler.  The code at =build-aux/slurm.scm= can be used to start and stop an ad-hoc cluster:
+
+#+BEGIN_SRC shell
+guile -e start build-aux/slurm.scm &
+make check TESTS=tests/examples.scm
+guile -e stop build-aux/slurm.scm
+#+END_SRC
+
+To disable only the DRMAA tests define the variable =GWL_SKIP_DRMAA_TESTS= (set it to any value).  To disable all integration tests define the variable =GWL_SKIP_INTEGRATION_TESTS=.
