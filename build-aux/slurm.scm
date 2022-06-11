@@ -90,7 +90,7 @@ NodeName=localhost NodeAddr=127.0.0.1 Weight=16
 # Partition Configurations
 #
 PartitionName=DEFAULT MaxTime=30 MaxNodes=10 State=UP
-PartitionName=debug Nodes=dev0 Default=YES
+PartitionName=debug Nodes=ALL Default=YES
 "
           %munge-prefix
           %prefix
