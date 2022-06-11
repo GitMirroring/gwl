@@ -144,7 +144,7 @@ PartitionName=debug Nodes=ALL Default=YES
   (define* (read-pid-file file #:optional (prefix %prefix))
     (call-with-input-file (string-append prefix "/" file) read))
   (for-each (lambda (pid)
-              (kill pid SIGTERM))
+              (false-if-exception (kill pid SIGTERM)))
             (list
              (read-pid-file "slurmctld.pid")
              (read-pid-file "slurmd.pid")
