@@ -1,4 +1,4 @@
-;;; Copyright © 2020, 2021 Ricardo Wurmus <rekado@elephly.net>
+;;; Copyright © 2020, 2021, 2022 Ricardo Wurmus <rekado@elephly.net>
 ;;;
 ;;; This program is free software; you can redistribute it and/or modify it
 ;;; under the terms of the GNU General Public License as published by
@@ -51,7 +51,7 @@
   (zero? (or (status:exit-val status)
              (status:term-sig status))))
 
-(define (run-example example)
+(define* (run-example example #:key (engine "simple") )
 
   (define abs-example
     (canonicalize-path
@@ -60,18 +60,28 @@
   (with-temporary-directory
    (string-append "gwl-example-" example)
    (process-success?
-    (system* "guix"
-             "workflow"
-             "run"
+    (apply system* "guix" "workflow"
+           `("run"
+             ,(string-append "--engine=" engine "-engine")
              "--force"
-             "--container"
+             ,@(cond
+                ((string=? "simple" engine)
+                 '("--container"))
+                (else '()))
              "--log-events=all"
-             abs-example))))
+             ,abs-example)))))
 
 (define-syntax-rule (test-example example)
-  (test-assert example
-    (or (getenv "GWL_SKIP_INTEGRATION_TESTS")
-        (run-example example))))
+  (begin
+    (when (getenv "GWL_SKIP_INTEGRATION_TESTS")
+      (test-skip 1))
+    (test-assert (string-append example " [simple]")
+      (run-example example))
+    (when (or (getenv "GWL_SKIP_INTEGRATION_TESTS")
+              (getenv "GWL_SKIP_DRMAA_TESTS"))
+      (test-skip 1))
+    (test-assert (string-append example " [drmaa]")
+      (run-example example #:engine "drmaa"))))
 
 (test-begin "examples")
 
