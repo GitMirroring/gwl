@@ -83,8 +83,7 @@ ProctrackType=proctrack/linuxproc
 #
 # Node Configurations
 #
-NodeName=DEFAULT CPUs=1 RealMemory=2000 TmpDisk=64000
-NodeName=DEFAULT State=UNKNOWN
+NodeName=DEFAULT CPUs=4 Sockets=1 CoresPerSocket=2 ThreadsPerCore=2 RealMemory=2000 TmpDisk=64000 State=UNKNOWN
 NodeName=localhost NodeAddr=127.0.0.1 Weight=16
 
 # Partition Configurations
