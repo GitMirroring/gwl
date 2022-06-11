@@ -24,8 +24,10 @@
              (guix transformations)
              (guix utils)
              (gnu packages base)
+             (gnu packages admin)
              (gnu packages autotools)
              (gnu packages package-management)
+             (gnu packages parallel)
              (gnu packages pkg-config)
              (gnu packages gnupg)
              (gnu packages guile-xyz)
@@ -131,6 +133,12 @@ returns a boolean to determine whether rewriting should continue."
          (list autoconf automake pkg-config texinfo graphviz)
          (list
           coreutils
+
+          ;; for integration tests
+          slurm
+          slurm-drmaa
+          munge
+
           ;; for make distcheck
           texlive-base
           texlive-amsfonts
