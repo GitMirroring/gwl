@@ -9,6 +9,15 @@ Copyright © 2018, 2019, 2020, 2021, 2022 Ricardo Wurmus <rekado@elephly.net>
   are permitted in any medium without royalty provided the copyright
   notice and this notice are preserved.
 
+* Changes since 0.4.0
+** Package handling
+- Package specifications may also contain outputs.
+** Bug fixes
+- Processes comparisons are now performed with an identity comparison.  This was always intended in cache table lookups, but the wrong comparison procedure was used.
+- Custom interpreters in code snippets would be miscompiled due to a regression. =compile-procedure= was modified to address this regression.
+- With containerized execution, the contained script was not passed its arguments for inputs, outputs, and values.  Now the arguments are passed through.
+- The container scripts were compiled with fixed values for process inputs and outputs; now they read these values from their arguments as in other execution modes.
+- Set the job’s working directory when launching a DRMAA job.
 * Changes in 0.4.0 (since 0.3.0)
 ** Workflow syntax
 - the new =workflow= fields =before= and =after= can be used to specify procedures that are run before and after the workflow runs.  This can be useful for printing banners or further instructions.
