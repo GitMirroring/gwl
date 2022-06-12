@@ -1,4 +1,4 @@
-;;; Copyright © 2019, 2020, 2021 Ricardo Wurmus <rekado@elephly.net>
+;;; Copyright © 2019, 2020, 2021, 2022 Ricardo Wurmus <rekado@elephly.net>
 ;;;
 ;;; This program is free software; you can redistribute it and/or modify it
 ;;; under the terms of the GNU General Public License as published by
@@ -19,6 +19,7 @@
   #:use-module (gwl workflows)
   #:use-module (gwl workflows utils)
   #:use-module (gwl workflows execution-order)
+  #:use-module (gwl utils)
   #:use-module (language wisp spec)
   #:use-module (srfi srfi-1)
   #:use-module (srfi srfi-26)
@@ -93,6 +94,23 @@
                (list p2 p3)
                (list p5)
                (list p6))))
+
+(let* ((proc (lambda (output)
+               (make-process
+                (name "does-it-matter?")
+                (outputs (file output))
+                (procedure '()))))
+       (p1 (proc "A.out"))
+       (p2 (proc "B.out"))
+       (wf (make-workflow
+            (name "test-workflow")
+            (processes
+             (auto-connect p1 p2)))))
+  (test-equal "auto-connect parallelizes independent processes"
+    (list (list p2 p1))
+    (parallel-step-execution-order
+     (workflow-processes wf)
+     (workflow-restrictions wf))))
 
 (test-equal "wisp syntax produces the expected S-expression"
   (with-input-from-string "\
