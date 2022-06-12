@@ -39,6 +39,7 @@ execution with the logger/cacher procedure WRAP."
            (run-job
             (job-template #:job-name job-name
                           #:remote-command built-script
+                          #:working-directory (getcwd)
                           #:arguments
                           (list
                            (format #false "'~S'"
