@@ -42,7 +42,7 @@ execution with the logger/cacher procedure WRAP."
                           #:working-directory (getcwd)
                           #:arguments
                           (list
-                           (format #false "'~S'"
+                           (format #false "~S"
                                    (process->script-arguments process))))))
           (continuation
            (lambda ()
