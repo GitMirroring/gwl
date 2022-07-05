@@ -82,6 +82,8 @@ SwitchType=switch/none
 TmpFS=/tmp
 WaitTime=30
 ProctrackType=proctrack/linuxproc
+JobAcctGatherType=jobacct_gather/none
+
 #
 # Node Configurations
 #
