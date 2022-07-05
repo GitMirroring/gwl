@@ -13,7 +13,7 @@ Copyright © 2018-2022 Ricardo Wurmus <rekado@elephly.net>
 You can use Guix to set up a development environment:
 
 #+BEGIN_SRC shell
-guix shell
+guix shell -L channel
 #+END_SRC
 
 * Commit access

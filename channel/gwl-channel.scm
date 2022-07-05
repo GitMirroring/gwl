@@ -191,5 +191,3 @@ above command-line parameters.")
 
           ;; For "git push"
           openssh)))))
-
-gwl/devel
