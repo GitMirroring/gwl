@@ -65,7 +65,6 @@ workflow.")
        (list
         (argument
          (name 'file)
-         (optional? #false)
          (test file-exists?)
          (handler identity)
          (example "/path/to/my-workflow.w"))))
@@ -95,12 +94,19 @@ workflow.")
          (character #\i)
          (synopsis "Specify workflow input NAME, optionally mapped to FILE")
          (example "NAME[=FILE]")
-         (test string?))
+         (default #false)
+         (test (match-lambda
+                 (#false #true)
+                 (value (string? value)))))
         (switch
          (name 'output)
          (character #\o)
          (synopsis "Set LOCATION as output for a workflow")
-         (example "LOCATION"))
+         (example "LOCATION")
+         (default #false)
+         (test (match-lambda
+                 (#false #true)
+                 (value (string? value)))))
         (switch
          (name 'engine)
          (character #\e)
@@ -147,11 +153,9 @@ format) of the specified workflow.")
        (list
         (argument
          (name 'file)
-         (optional? #false)
          (test file-exists?)
          (handler identity)
          (example "/path/to/my-workflow.w")))))
-
      (configuration
       (name 'web)
       (synopsis "Start the web interface")

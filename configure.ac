@@ -42,6 +42,11 @@ GUILE_MODULE_REQUIRED(gcrypt hash)
 GUILE_MODULE_REQUIRED(pfds sets)
 GUILE_MODULE_REQUIRED(drmaa v1 high)
 GUILE_MODULE_REQUIRED(config)
+GUILE_MODULE_CHECK(guile_config_too_old,(config api),(argument (name 'foo) (optional? 'old)),supports `optional?' field in argument definition)
+if test "x$guile_config_too_old" = "xyes"; then
+   AC_MSG_ERROR([Guile Config needs to be version 0.5.0 or higher.])
+fi
+
 AC_PATH_PROG([DOT], [dot])
 if test "x$DOT" = "x"; then
    AC_MSG_ERROR(['dot' could not be found; please check your Graphviz installation.])
