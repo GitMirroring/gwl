@@ -40,6 +40,8 @@ The =tests= directory contains unit tests and integration tests.  The integratio
 
 #+BEGIN_SRC shell
 guile -e start build-aux/slurm.scm &
+export SLURM_CONF=/tmp/gwl-slurm/slurm.conf
+export GUILE_DRMAA_LIBRARY=$GUIX_ENVIRONMENT/lib/libdrmaa.so.1.0.8
 make check TESTS=tests/examples.scm
 guile -e stop build-aux/slurm.scm
 #+END_SRC
