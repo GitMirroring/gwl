@@ -171,8 +171,11 @@ above command-line parameters.")
           coreutils
 
           ;; for integration tests
-          slurm
-          slurm-drmaa
+          slurm-21.08
+          (package
+            (inherit slurm-drmaa)
+            (inputs
+             (list slurm-21.08)))
           munge
 
           ;; for make distcheck
