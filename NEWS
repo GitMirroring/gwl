@@ -12,6 +12,9 @@ Copyright © 2018, 2019, 2020, 2021, 2022 Ricardo Wurmus <rekado@elephly.net>
 * Changes since 0.4.0
 ** Package handling
 - Package specifications may also contain outputs.
+** Testing
+- Integration tests verify that all examples from the documentation can be executed correctly.
+- Integration tests include submission of jobs to a local Slurm cluster via DRMAA.
 ** Bug fixes
 - Processes comparisons are now performed with an identity comparison.  This was always intended in cache table lookups, but the wrong comparison procedure was used.
 - Custom interpreters in code snippets would be miscompiled due to a regression. =compile-procedure= was modified to address this regression.
