@@ -62,6 +62,12 @@ MaxJobCount=10000
 MinJobAge=3600
 ReturnToService=0
 SchedulerType=sched/backfill
+DebugFlags=Priority,Backfill,SelectType
+
+SelectType=select/cons_res
+SelectTypeParameters=CR_Core_Memory
+TaskPlugin=task/affinity,task/cgroup
+TaskPluginParam=Threads
 
 SlurmdUser=~a
 SlurmdDebug=debug
@@ -85,13 +91,13 @@ ProctrackType=proctrack/linuxproc
 #
 # Node Configurations
 #
-NodeName=DEFAULT CPUs=4 Sockets=1 CoresPerSocket=2 ThreadsPerCore=2 RealMemory=2000 TmpDisk=64000 State=UNKNOWN
+NodeName=DEFAULT CPUs=4 Sockets=1 CoresPerSocket=2 ThreadsPerCore=2 RealMemory=8096 TmpDisk=64000 State=UNKNOWN
 NodeName=localhost NodeAddr=127.0.0.1 Weight=16
 
 # Partition Configurations
 #
 PartitionName=DEFAULT MaxTime=30 MaxNodes=10 State=UP
-PartitionName=debug Nodes=ALL Default=YES
+PartitionName=debug Nodes=ALL Default=YES OverSubscribe=FORCE:16
 "
           %munge-prefix
           %prefix
