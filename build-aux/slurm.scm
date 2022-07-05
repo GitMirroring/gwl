@@ -64,6 +64,7 @@ ReturnToService=0
 SchedulerType=sched/backfill
 
 SlurmdUser=~a
+SlurmdDebug=debug
 SlurmdLogFile=~a/slurmd.log
 SlurmdPort=7003
 SlurmdPidFile=~a/slurmd.pid
@@ -72,6 +73,7 @@ SlurmdSpoolDir=~a/slurmd.spool
 SlurmUser=~a
 SlurmctldHost=localhost(127.0.0.1)  # Primary server
 SlurmctldPort=7002
+SlurmctldDebug=debug
 SlurmctldLogFile=~a/slurmctld.log
 SlurmctldPidFile=~a/slurmctld.pid
 
