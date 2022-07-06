@@ -24,9 +24,6 @@ This should serve as a prefix for all output files.  But how would this affect p
 
 * add gettext support for all output
 
-* add verbosity control
-All the GWL output (such as “Executing” or “Skipping”) should respond to verbosity settings.
-
 * add support for guile-ssh to submit jobs via SSH
 or can we just use “guix deploy” directly?
 
