@@ -38,7 +38,6 @@
   #:use-module (srfi srfi-26)
   #:use-module (srfi srfi-34)
   #:use-module (srfi srfi-35)
-  #:use-module (ice-9 popen)
   #:use-module (ice-9 threads)
   #:use-module (ice-9 rdelim)
   #:export (make-process
@@ -523,15 +522,12 @@ error.  Return the exit status of COMMAND."
 
 (define (run-process-command command)
   "Run the COMMAND, a list consisting of an executable and its
-arguments."
-  (let ((port (apply open-pipe* OPEN_READ command)))
-    (let loop ()
-      (let ((line (read-line port 'concat)))
-        (if (eof-object? line)
-            (close-pipe port)
-            (begin
-              (log-event 'process line)
-              (loop)))))))
+arguments.  Log any output on the standard output or standard error
+streams as a 'process event."
+  (call-with-output-processor
+   command
+   (cut log-event 'process <>)
+   'capture-stderr))
 
 
 (define* (script-modules #:optional containerize?)
