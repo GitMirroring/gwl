@@ -39,6 +39,7 @@
   #:use-module (srfi srfi-34)
   #:use-module (srfi srfi-35)
   #:use-module (ice-9 popen)
+  #:use-module (ice-9 threads)
   #:use-module (ice-9 rdelim)
   #:export (make-process
             process?
@@ -477,6 +478,48 @@ written to a file."
                                                        ,(sanitize-path (symbol->string name)))
                                         ,@(code-snippet-arguments snippet))))))
        (call process code)))))
+
+(define* (call-with-output-processor command proc #:optional capture-stderr?)
+  "Silently execute COMMAND, a list of strings representing an
+executable with its arguments, and apply PROC to every line printed to
+standard output and, optionally when CAPTURE-STDERR? is #T, standard
+error.  Return the exit status of COMMAND."
+  ;; We can only capture a program's standard error by parameterizing
+  ;; current-error-port to a *file* port before using system* or
+  ;; open-pipe*.  The process will write its standard error stream to
+  ;; the provided file descriptor.  Meanwhile we read from the file
+  ;; descriptor (blocking) for new lines until the process exits.
+  (match (socketpair PF_UNIX SOCK_STREAM 0)
+    ((in . out)
+     (let ((err (if capture-stderr?
+                    (dup out)
+                    (%make-void-port "w"))))
+       (catch #true
+         (lambda ()
+           (let ((thread
+                  (parameterize ((current-error-port err)
+                                 (current-output-port out))
+                    (call-with-new-thread
+                     (lambda ()
+                       (let ((status
+                              (status:exit-val
+                               (apply system* command))))
+                         (close-port err)
+                         (close-port out)
+                         status))))))
+             (let loop ()
+               (match (read-line in 'concat)
+                 ((? eof-object?)
+                  (join-thread thread))
+                 (line
+                  (proc line)
+                  (loop))))))
+         (lambda (key . args)
+           (for-each
+            (lambda (port)
+              (false-if-exception (close-port port)))
+            (list err out in))
+           (apply throw key args)))))))
 
 (define (run-process-command command)
   "Run the COMMAND, a list consisting of an executable and its
