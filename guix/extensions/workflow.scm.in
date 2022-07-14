@@ -79,6 +79,6 @@
              (string-join %load-compiled-path ":"))
      (setenv "_GWL_INVOKING_GUIX"
              (dirname (dirname guix)))
-     (apply system* "@GUILE@" "-q"
+     (apply execl "@GUILE@" "@GUILE@" "-q"
             "-c" "(apply (@ (gwl main) guix-workflow-main) (command-line))"
             "--" args))))
