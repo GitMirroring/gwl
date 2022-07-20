@@ -9,7 +9,7 @@ Copyright © 2018, 2019, 2020, 2021, 2022 Ricardo Wurmus <rekado@elephly.net>
   are permitted in any medium without royalty provided the copyright
   notice and this notice are preserved.
 
-* Changes since 0.4.0
+* Changes in 0.5.0 (since 0.4.0)
 ** Package handling
 - Package specifications may also contain outputs.
 ** Testing
