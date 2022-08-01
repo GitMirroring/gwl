@@ -1,4 +1,4 @@
-;;; Copyright © 2019, 2020, 2021 Ricardo Wurmus <rekado@elephly.net>
+;;; Copyright © 2019, 2020, 2021, 2022 Ricardo Wurmus <rekado@elephly.net>
 ;;;
 ;;; This program is free software; you can redistribute it and/or modify it
 ;;; under the terms of the GNU General Public License as published by
@@ -232,8 +232,11 @@ servers.")
          (character #false)
          (default #false)
          (test (lambda (value)
-                 (and (string? value)
-                      (file-exists? value)))))
+                 (match value
+                   (#false #true)
+                   (_
+                    (and (string? value)
+                         (file-exists? value)))))))
         (switch
          (name 'dot)
          (synopsis "The file name of the 'dot' command")
