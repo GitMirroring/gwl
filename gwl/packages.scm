@@ -46,7 +46,6 @@
             lookup-package
             valid-package?
             package-name
-            package-output
 
             bash-minimal
             build-time-guix
@@ -86,8 +85,7 @@
                     (_ (raise (condition
                                (&gwl-package-error
                                 (package-spec specification))))))))
-    (set! (package-output package) output)
-    package))
+    (values package output)))
 
 (define (valid-package? val)
   (or (package? val)
@@ -109,8 +107,6 @@ the version.  By default, DELIMITER is \"@\"."
      (package-full-name pkg))
     ((? inferior-package? pkg)
      (inferior-package-full-name pkg))))
-
-(define package-output (make-object-property))
 
 (define bash-minimal
   (mlambda ()

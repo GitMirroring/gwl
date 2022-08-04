@@ -180,7 +180,7 @@ modify the load path of the current process."
       ((package-names (required-packages file-name))
        (_assert       (not (null? package-names)))
        (manifest      (packages->manifest
-                       (map lookup-package package-names)))
+                       (map (compose list lookup-package) package-names)))
        (profile       (profile (content manifest)))
        (profile-directory
         (parameterize ((%guile-for-build (default-guile-derivation)))

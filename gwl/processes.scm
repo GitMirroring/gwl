@@ -24,8 +24,10 @@
   #:use-module ((guix profiles)
                 #:select
                 (profile
+                 manifest manifest?
                  manifest-search-paths
-                 packages->manifest))
+                 packages->manifest
+                 concatenate-manifests))
   #:use-module ((guix search-paths)
                 #:select
                 (search-path-specification->sexp))
@@ -38,6 +40,7 @@
   #:use-module (srfi srfi-26)
   #:use-module (srfi srfi-34)
   #:use-module (srfi srfi-35)
+  #:use-module (srfi srfi-71)
   #:use-module (ice-9 threads)
   #:use-module (ice-9 rdelim)
   #:export (make-process
@@ -184,27 +187,33 @@
   (packages
    #:accessor process-packages
    #:init-keyword #:packages
-   #:init-value '()
+   #:init-form (manifest '())
    #:implicit-list? #t
-   #:validator (lambda (value)
-                 (every valid-package? value))
+   #:validator manifest?
    #:transformer
    ;; TODO: the instance name is not be available at this point, so we
    ;; can't report the process name here.  We should move the
    ;; transformers and validators to a point after initialization.
-   (lambda (instance value)
-     (map (match-lambda
-            ((and (? string?) spec)
-             (lookup-package spec))
-            ((and (? valid-package?) pkg)
-             pkg)
-            (x
-             (raise
-              (condition
-               (&gwl-type-error
-                (expected-type (list "<package>" "<inferior-package>" "<string>"))
-                (actual-value x))))))
-          value)))
+   (match-lambda*
+     ((_ (? manifest? value)) value)
+     ((_ packages)
+      (packages->manifest
+       (map
+        (match-lambda
+          ((? string? spec)
+           (let ((pkg out (lookup-package spec)))
+             (list pkg out)))
+          ((? valid-package? pkg)
+           pkg)
+          (((? valid-package? pkg) (? string? out))
+           (list pkg out))
+          (x
+           (raise
+            (condition
+             (&gwl-type-error
+              (expected-type (list "<package>" "<inferior-package>" "<string>"))
+              (actual-value x))))))
+        packages)))))
   (inputs
    #:accessor process-raw-inputs
    #:init-keyword #:inputs
@@ -686,12 +695,11 @@ tags if WITH-TAGS? is #FALSE or missing."
   "Return a lowerable object for the script that will execute the
 PROCESS."
   (let* ((name         (process-full-name process))
-         (packages     (cons (bash-minimal)
-                             (process-packages process)))
-         (manifest     (packages->manifest (map
-                                            (lambda (pkg)
-                                              (list pkg (package-output pkg)))
-                                            packages)))
+         (manifest     (concatenate-manifests
+                        ;; Put process packages before bash-minimal, so that
+                        ;; they're not shadowed.
+                        (list (process-packages process)
+                              (packages->manifest (list (bash-minimal))))))
          (profile      (profile (content manifest)))
          (search-paths (delete-duplicates
                         (map search-path-specification->sexp
@@ -700,12 +708,10 @@ PROCESS."
          (exp
           (with-imported-modules (source-module-closure (script-modules))
             #~(begin
-                #$@(if (null? packages) '()
-                       `((use-modules (guix search-paths))
-                         (set-search-paths (map sexp->search-path-specification
-                                                ',search-paths)
-                                           (cons ,profile
-                                                 ',packages))))
+                (use-modules (guix search-paths))
+                (set-search-paths (map sexp->search-path-specification
+                                       '#$search-paths)
+                                  (list #$profile))
                 #$(if out `(setenv "out" ,out) "")
                 (setenv "_GWL_PROFILE" #$profile)
                 (use-modules (ice-9 match))
