@@ -1,4 +1,4 @@
-;;; Copyright © 2019, 2020, 2021 Ricardo Wurmus <rekado@elephly.net>
+;;; Copyright © 2019, 2020, 2021, 2022 Ricardo Wurmus <rekado@elephly.net>
 ;;;
 ;;; This program is free software; you can redistribute it and/or modify it
 ;;; under the terms of the GNU General Public License as published by
@@ -32,7 +32,7 @@
   #:use-module ((rnrs io ports)
                 #:select (get-bytevector-all))
   #:use-module ((gcrypt hash)
-                #:select (sha256))
+                #:select (sha256 hash-algorithm file-hash))
   #:use-module (ice-9 match)
   #:use-module (srfi srfi-1)
   #:use-module (srfi srfi-26)
@@ -93,6 +93,11 @@ large files can be acceptable as it only has to be done once."
                                    (stat:mtime st)
                                    (stat:size st)))))))
 
+(define (hash-input-file* file-name)
+  "Return a hash representing the input file FILE-NAME."
+  (bytevector->u8-list
+   (file-hash (hash-algorithm sha256) file-name)))
+
 (define (workflow->data-hashes workflow processes free-inputs-map scripts-table)
   "Return an alist associating each of the WORKFLOW's ordered list of
 PROCESSES with the hash of all the process scripts used to generate
@@ -106,7 +111,7 @@ names that must be considered when computing the hash."
   (define input-hashes
     (map (match-lambda
            ((name file-name)
-            (cons file-name (hash-input-file file-name))))
+            (cons file-name (hash-input-file* file-name))))
          free-inputs-map))
   ;; Compute hashes for chains of scripts.
   (define (kons process acc)

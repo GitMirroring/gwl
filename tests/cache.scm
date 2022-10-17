@@ -1,4 +1,4 @@
-;;; Copyright © 2020, 2021 Ricardo Wurmus <rekado@elephly.net>
+;;; Copyright © 2020, 2021, 2022 Ricardo Wurmus <rekado@elephly.net>
 ;;;
 ;;; This program is free software; you can redistribute it and/or modify it
 ;;; under the terms of the GNU General Public License as published by
@@ -101,7 +101,7 @@
 
 
 (define process->hash (@@ (gwl cache) process->hash))
-(define hash-input-file (@@ (gwl cache) hash-input-file))
+(define hash-input-file* (@@ (gwl cache) hash-input-file*))
 
 (define (hashes->hash-string hashes)
   (bytevector->base32-string
@@ -121,7 +121,7 @@
 (test-equal "workflow->data-hashes hashes the script and its inputs"
   (hashes->hash-string
    (list (process->hash p4 scripts-table)
-         (hash-input-file input-file)))
+         (hash-input-file* input-file)))
   (assoc-ref (workflow->data-hashes wf
                                     ordered-processes
                                     (list
@@ -133,7 +133,7 @@
   (hashes->hash-string
    (list (process->hash p3 scripts-table)
          (process->hash p4 scripts-table)
-         (hash-input-file input-file)))
+         (hash-input-file* input-file)))
   (assoc-ref (workflow->data-hashes wf
                                     ordered-processes
                                     (list
