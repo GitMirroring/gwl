@@ -49,7 +49,8 @@
                 #:select (set-build-options-from-command-line))
   #:use-module ((guix status)
                 #:select (with-status-verbosity))
-
+  #:use-module (guix sets)
+  #:use-module (sxml transform)
   #:export (success?
             successful-execution?
             source->string
@@ -62,7 +63,8 @@
             %greyscale-color-scheme
 
             wisp-suffix
-            load-workflow))
+            load-workflow
+            workflow-files))
 
 ;; Catch the return value of a call to (system* ...) and return #t when
 ;; it executed normally, and #f otherwise.
@@ -318,3 +320,47 @@ where all the basic GWL modules are available."
                 (frame (last-frame-with-source stack
                                                (basename (canonicalize-path file)))))
            (report-load-error file args frame)))))
+
+
+(define (workflow-files file)
+  "Return all files that make up the workflow.  This is FILE itself
+and any files that may be included, recursively.  This only captures
+files that use LOAD-WORKFLOW or INCLUDE directly."
+  (define known-files (set))
+  (define read*
+    (if (wisp-suffix file)
+        (lambda (port)
+          (wisp-reader port (user-module-for-file file)))
+        read))
+  (define (file-references here tree)
+    (foldts (lambda (seed node)
+              (match node
+                (((or 'load-workflow 'include) new-file)
+                 (list (canonicalize-path (string-append here "/" new-file))))
+                (_ seed)))
+            (lambda (parent-seed last-kid-seed node) last-kid-seed)
+            (lambda (seed atom) seed)
+            '()
+            tree))
+  (define (unknown-files current-file)
+    (set! known-files (set-insert current-file known-files))
+    (let* ((here (dirname current-file))
+           (referenced-files
+            (delete-duplicates
+             (call-with-input-file current-file
+               (lambda (port)
+                 (let loop ((files '()) (expr (read* port)))
+                   (if (eof-object? expr) files
+                       (loop (append (file-references here expr) files)
+                             (read* port))))))))
+           (new-files
+            (filter-map (lambda (potentially-new-file)
+                          (or (set-contains? known-files potentially-new-file)
+                              potentially-new-file))
+                        referenced-files)))
+      (match new-files
+        (() (set->list known-files))
+        (files
+         (for-each unknown-files files)))))
+  (unknown-files file)
+  (set->list known-files))
