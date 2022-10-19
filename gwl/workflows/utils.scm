@@ -150,16 +150,17 @@
 
 
 ;;; Workflow profile and environment
+(define (make-reader file)
+  (if (wisp-suffix file)
+      (lambda (port)
+        (wisp-reader port (user-module-for-file file)))
+      read))
 
 (define (required-packages file)
   "Read the optional package declaration at the beginning of the
 workflow specified in FILE.  Return a list of package names or the
 empty list."
-  (define read*
-    (if (wisp-suffix file)
-        (lambda (port)
-          (wisp-reader port (user-module-for-file file)))
-        read))
+  (define read* (make-reader file))
   (define declaration?
     (call-with-input-file file
       (lambda (port)
@@ -327,11 +328,6 @@ where all the basic GWL modules are available."
 and any files that may be included, recursively.  This only captures
 files that use LOAD-WORKFLOW or INCLUDE directly."
   (define known-files (set))
-  (define read*
-    (if (wisp-suffix file)
-        (lambda (port)
-          (wisp-reader port (user-module-for-file file)))
-        read))
   (define (file-references here tree)
     (foldts (lambda (seed node)
               (match node
@@ -345,6 +341,7 @@ files that use LOAD-WORKFLOW or INCLUDE directly."
   (define (unknown-files current-file)
     (set! known-files (set-insert current-file known-files))
     (let* ((here (dirname current-file))
+           (read* (make-reader current-file))
            (referenced-files
             (delete-duplicates
              (call-with-input-file current-file
