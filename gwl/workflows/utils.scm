@@ -1,5 +1,5 @@
 ;;; Copyright © 2016, 2018 Roel Janssen <roel@gnu.org>
-;;; Copyright © 2021 Ricardo Wurmus <rekado@elephly.net>
+;;; Copyright © 2021, 2022 Ricardo Wurmus <rekado@elephly.net>
 ;;;
 ;;; This program is free software; you can redistribute it and/or modify it
 ;;; under the terms of the GNU General Public License as published by
@@ -20,6 +20,7 @@
   #:use-module (srfi srfi-31)
   #:use-module (srfi srfi-34)
   #:use-module (srfi srfi-35)
+  #:use-module (srfi srfi-71)
   #:use-module (ice-9 match)
   #:use-module (language wisp)
   #:use-module (system base language)
@@ -51,6 +52,11 @@
                 #:select (with-status-verbosity))
   #:use-module (guix sets)
   #:use-module (sxml transform)
+  #:use-module (gcrypt hash)
+  #:use-module ((guix base32)
+                #:select (bytevector->base32-string))
+  #:use-module (rnrs bytevectors)
+  #:use-module ((ice-9 binary-ports) #:select (put-bytevector))
   #:export (success?
             successful-execution?
             source->string
@@ -64,7 +70,8 @@
 
             wisp-suffix
             load-workflow
-            workflow-files))
+            workflow-files
+            workflow-hash))
 
 ;; Catch the return value of a call to (system* ...) and return #t when
 ;; it executed normally, and #f otherwise.
@@ -361,3 +368,18 @@ files that use LOAD-WORKFLOW or INCLUDE directly."
          (for-each unknown-files files)))))
   (unknown-files file)
   (set->list known-files))
+
+(define (workflow-hash file)
+  "Hash the workflow defined in FILE and include all other files it
+references."
+  (let ((port get (open-sha256-port)))
+    (put-bytevector port
+                    (string->utf8
+                     (format #false "~s"
+                             (append-map (lambda (file)
+                                           (call-with-input-file file (make-reader file)))
+                                         (workflow-files file)))))
+    (force-output port)
+    (let ((out (get)))
+      (close-port port)
+      (bytevector->base32-string out))))

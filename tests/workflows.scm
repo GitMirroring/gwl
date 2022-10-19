@@ -346,4 +346,16 @@ make-workflow
   (workflow-files
    (abs-example "include-test2.w")))
 
+(test-equal "workflow-hash: ignores whitespace changes"
+  (workflow-hash
+   (abs-example "include-test2.w"))
+  (workflow-hash
+   (abs-example "include-test3.w")))
+
+(test-assert "workflow-hash: does not ignore actual changes"
+  (not (equal? (workflow-hash
+                (abs-example "include-test.w"))
+               (workflow-hash
+                (abs-example "include-test2.w")))))
+
 (test-end "workflows")
