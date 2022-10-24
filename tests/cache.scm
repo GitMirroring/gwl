@@ -72,7 +72,15 @@
               (computed-workflow-ordered-processes computed-workflow)))
 
 (define scripts-table
-  (make-hash-table))
+  (let ((table (make-hash-table)))
+    (for-each (lambda (process)
+                (hashq-set! table process
+                            ;; We use the name as a stand-in for the
+                            ;; script file name.
+                            (process-name process)))
+              ordered-processes)
+    (hash-map->list cons table)
+    table))
 
 (define workflow->data-hashes
   (@@ (gwl cache) workflow->data-hashes))

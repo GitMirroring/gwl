@@ -65,10 +65,13 @@ Since the same scripts may be called with different arguments, we
 
 SCRIPTS-TABLE is a hash table of script file names for any given
 process."
-  (let ((script+arguments
-         (format #false "~a ~a"
-                 (hash-ref scripts-table process)
-                 (process->script-arguments process))))
+  (let* ((script-file-name
+          (or (hashq-ref scripts-table process)
+              (error "Process not found in scripts table")))
+         (script+arguments
+          (format #false "~a ~a"
+                  script-file-name
+                  (process->script-arguments process))))
     (bytevector->u8-list
      (sha256 (string->utf8 script+arguments)))))
 
