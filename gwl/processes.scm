@@ -1,5 +1,5 @@
 ;;; Copyright © 2017, 2018 Roel Janssen <roel@gnu.org>
-;;; Copyright © 2018, 2019, 2020, 2021 Ricardo Wurmus <rekado@elephly.net>
+;;; Copyright © 2018, 2019, 2020, 2021, 2022 Ricardo Wurmus <rekado@elephly.net>
 ;;;
 ;;; This program is free software; you can redistribute it and/or modify it
 ;;; under the terms of the GNU General Public License as published by
@@ -56,6 +56,7 @@
             process-synopsis
             process-description
 
+            process-manifest
             process-outputs
             process-output-path
             process-takes-available
@@ -649,6 +650,13 @@ tags if WITH-TAGS? is #FALSE or missing."
         (map mangle (process-outputs* proc))
         (map mangle (remove keyword? (process-outputs* proc))))))
 
+(define (process-manifest process)
+  (concatenate-manifests
+   ;; Put process packages before bash-minimal, so that
+   ;; they're not shadowed.
+   (list (process-packages process)
+         (packages->manifest (list (bash-minimal))))))
+
 (define (process-takes-available process)
   "Returns #T when the data inputs of the PROCESS exist."
   (match (process-inputs process)
@@ -695,11 +703,7 @@ tags if WITH-TAGS? is #FALSE or missing."
   "Return a lowerable object for the script that will execute the
 PROCESS."
   (let* ((name         (process-full-name process))
-         (manifest     (concatenate-manifests
-                        ;; Put process packages before bash-minimal, so that
-                        ;; they're not shadowed.
-                        (list (process-packages process)
-                              (packages->manifest (list (bash-minimal))))))
+         (manifest     (process-manifest process))
          (profile      (profile (content manifest)))
          (search-paths (delete-duplicates
                         (map search-path-specification->sexp
