@@ -1458,6 +1458,26 @@ defined in @file{analysis.w}:
 guix workflow run --input=genome=/data/hg19.fa analysis.w
 @end example
 
+The workflow in @file{analysis.w} could look something like the
+following.  Note the input file @file{genome}, which is an input not
+provided by any other processes, and which must hence be provided
+through the command line.
+
+@lisp
+process state-the-obvious
+  inputs
+    . "genome"
+  outputs
+    . "result"
+  # @{
+    echo "This is a genome: @{@{inputs@}@}" > @{@{outputs@}@}
+  @}
+
+workflow
+  processes
+    list state-the-obvious
+@end lisp
+
 @item --output=@var{location}
 @itemx -o @var{location}
 This option currently has no effect.
