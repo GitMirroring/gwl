@@ -69,7 +69,12 @@
 
                  ;; Run the workflow
                  ;; TODO: see https://gitlab.com/a-sassmannshausen/guile-config/-/issues/15
-                 (let* ((options (or (s37:args-fold (cdr args)
+                 ;; Throw away the leading "--", which may be passed
+                 ;; to us by Guix.
+                 (let* ((args (match args
+                                ((_ "--" . rest) rest)
+                                ((_ . rest) rest)))
+                        (options (or (s37:args-fold args
                                                     (list (s37:option '(#\i "input") #t #f
                                                                       (lambda (opt name arg result . rest)
                                                                         (apply values
