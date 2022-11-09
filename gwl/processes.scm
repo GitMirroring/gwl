@@ -738,7 +738,7 @@ PROCESS."
 (define* (process->script-wrapper process
                                   #:key make-wrapper workflow scripts-table)
   (make-wrapper process
-                (hash-ref scripts-table process)
+                (hashq-ref scripts-table process)
                 #:workflow workflow
                 #:scripts-table scripts-table))
 
