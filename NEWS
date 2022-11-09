@@ -9,6 +9,17 @@ Copyright © 2018, 2019, 2020, 2021, 2022 Ricardo Wurmus <rekado@elephly.net>
   are permitted in any medium without royalty provided the copyright
   notice and this notice are preserved.
 
+* Changes in 0.5.1 (since 0.5.0)
+** Package handling
+- Packages are now handled as Guix manifests instead of plain lists.  This makes handling of package outputs nondestructive.  It also fixes an unrelated issue in the ordering of process packages – the implicit bash-minimal is now ordered last.
+** Bug fixes
+- Fix argument parsing handler for =max-file-size= option.
+- Fix argument paring validation for =workflow-directory= option.
+- Fix secondary argument parsing for input mapping.  This was likely broken by commit 2a5a34bc2062ccd04d33d61530a1e9ed03140d82 that causes “--” to be passed as an argument to the GWL entry point.
+- Use an identity comparison for all lookups of processes in hash tables.  This is a continuation of work done in 0.5.0.
+- Remove over-zealous caching of processes based on identical procedures.  This would ignore differences in the execution environment.
+** Miscellaneous
+- The contents of input files are now hashed instead of just their metadata.
 * Changes in 0.5.0 (since 0.4.0)
 ** Package handling
 - Package specifications may also contain outputs.
