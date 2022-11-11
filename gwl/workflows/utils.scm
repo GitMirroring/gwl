@@ -263,10 +263,11 @@ modify the load path of the current process."
           (srfi srfi-26))))
   (make-user-module modules))
 
-(define (load-workflow* file)
+(define* (load-workflow* file #:optional testing?)
   "Load the workflow specified in FILE in the context of a new module
 where all the basic GWL modules are available."
-  (activate-workflow-environment! file)
+  (unless testing?
+    (activate-workflow-environment! file))
   (let ((result (load* file (user-module-for-file file))))
     (unless (workflow? result)
       (raise (condition

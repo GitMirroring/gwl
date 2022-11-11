@@ -154,4 +154,47 @@
     (cache! input-file %cache-prefix)
     (file-exists? (string-append %cache-prefix input-file))))
 
+
+;; When the process lookup fails we end up with a literal "#f" in a
+;; cache string, which leads to equality where there actually is none.
+;; This tests that we do in fact get different cache prefixes.
+;;
+;; See commit ca461b186290c8a046f1f73624876b63a6b52f9b.
+(test-assert "workflows with same file name have different cache prefixes"
+  (let* ((load-workflow* (@@ (gwl workflows utils) load-workflow*))
+         (same-file-name "/tmp/gwl-test-a.w")
+         (wf-a (lambda ()
+                 (with-output-to-file same-file-name
+                   (lambda _
+                     (display "\
+process a
+  outputs \"output-a\"
+  # { echo a > {{outputs}} }
+
+workflow cache-test
+  processes
+    auto-connect a
+")))
+                 (load-workflow* same-file-name #true)))
+         (wf-b (lambda ()
+                 (with-output-to-file same-file-name
+                   (lambda _
+                     (display "\
+process a
+  outputs \"output-a\"
+  # { echo b > {{outputs}} }
+
+workflow cache-test
+  processes
+    auto-connect a
+")))
+                 (load-workflow* same-file-name #true))))
+    (not (equal?
+          (let ((w (compute-workflow (wf-a) #:engine simple-engine)))
+            (first (map (computed-workflow-cache-prefix-proc w)
+                        (first (computed-workflow-ordered-processes w)))))
+          (let ((w (compute-workflow (wf-b) #:engine simple-engine)))
+            (first (map (computed-workflow-cache-prefix-proc w)
+                        (first (computed-workflow-ordered-processes w)))))))))
+
 (test-end "cache")
