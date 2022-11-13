@@ -81,7 +81,10 @@ dist_examples_DATA =                                      \
   doc/examples/example-workflow.scm                       \
   doc/examples/example-workflow.w                         \
   doc/examples/extended-example-workflow.scm              \
-  doc/examples/extended-example-workflow.w
+  doc/examples/extended-example-workflow.w                \
+  doc/examples/include-test.w                             \
+  doc/examples/include-test2.w                            \
+  doc/examples/include-test3.w
 
 info_TEXINFOS = doc/gwl.texi
 
