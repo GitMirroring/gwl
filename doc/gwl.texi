@@ -1473,7 +1473,7 @@ process state-the-obvious
     echo "This is a genome: @{@{inputs@}@}" > @{@{outputs@}@}
   @}
 
-workflow
+workflow captain
   processes
     list state-the-obvious
 @end lisp
