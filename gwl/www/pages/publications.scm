@@ -1,4 +1,4 @@
-;;; Copyright © 2021 Ricardo Wurmus <rekado@elephly.net>
+;;; Copyright © 2021, 2023 Ricardo Wurmus <rekado@elephly.net>
 ;;;
 ;;; This program is free software: you can redistribute it and/or
 ;;; modify it under the terms of the GNU Affero General Public License
@@ -77,4 +77,19 @@ devoted to the Guix Workflow Language."))
           (div (@ (class "title"))
                (a (@ (href "https://archive.fosdem.org/2017/schedule/event/guixworkflowmanagement/"))
                   "Workflow management with GNU Guix"))
-          (p (em "FOSDEM 2017 talk by Roel Janssen.")))))))
+          (p (em "FOSDEM 2017 talk by Roel Janssen.")))
+
+      (li (@ (class "year")
+             (data-year "2016"))
+          (div (@ (class "title"))
+               (a (@ (href "https://lists.gnu.org/archive/html/guix-devel/2016-10/pdfppkdM2BzQD.pdf"))
+                  "Workflow management for data analysis with GNU Guix"))
+          (p (em "This is the 2016 paper by Roel Janssen that introduces the GWL."))
+          (p (strong "Abstract:")
+             "Combining programs to perform more powerful actions
+using scripting languages seems a good idea, until portability and
+parallel execution on computing clusters become the main concerns of
+the script.  This paper attempts to build a domain-specific language
+for workflow management built on top of GNU Guix’s language for
+package management to provide portable, shareable and reproducible
+workflow descriptions that can run on cluster computing setups."))))))
