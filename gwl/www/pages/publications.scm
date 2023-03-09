@@ -24,6 +24,28 @@
      (ul
       (@ (class "publications"))
       (li (@ (class "year")
+             (data-year "2022"))
+          (div (@ (class "title"))
+               (a (@ (href "https://preprints.inggrid.org/repository/view/5/"))
+                  "Evaluation of tools for describing, reproducing and
+reusing scientific workflows"))
+          (p (em "This is a preprint of a discussion paper by the NFDI4Ing."))
+
+          (p "The German National Research Data
+Infrastructure—specifically its engineering sciences branch NFDI4Ing—
+recognizes workflow management systems as an important tool towards
+reproducible and reusable scientific workflows.  A special interest
+group discussed and compared several workflow management systems,
+including GWL, along three different user story perspectives.  The
+discussion paper entitled “Evaluation of tools for describing,
+reproducing and reusing scientific workflows” highlights GWL’s
+abilities to easily reproduce compute environments and to provide
+precise software provenance tracking as well as its flexible workflow
+definition.  The special interest group recommends the GWL to
+specialists with high requirements on software reproducibility and
+integrity."))
+
+      (li (@ (class "year")
              (data-year "2021"))
           (div (@ (class "title"))
                (a (@ (href "https://fosdem.org/2021/schedule/event/guix_workflow/"))
