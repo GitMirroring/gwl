@@ -1,5 +1,5 @@
 ;;; Copyright © 2016, 2018 Roel Janssen <roel@gnu.org>
-;;; Copyright © 2021, 2022 Ricardo Wurmus <rekado@elephly.net>
+;;; Copyright © 2021, 2022, 2023 Ricardo Wurmus <rekado@elephly.net>
 ;;;
 ;;; This program is free software; you can redistribute it and/or modify it
 ;;; under the terms of the GNU General Public License as published by
@@ -51,7 +51,6 @@
   #:use-module ((guix status)
                 #:select (with-status-verbosity))
   #:use-module (guix sets)
-  #:use-module (sxml transform)
   #:use-module (gcrypt hash)
   #:use-module ((guix base32)
                 #:select (bytevector->base32-string))
@@ -336,16 +335,20 @@ where all the basic GWL modules are available."
 and any files that may be included, recursively.  This only captures
 files that use LOAD-WORKFLOW or INCLUDE directly."
   (define known-files (set))
-  (define (file-references here tree)
-    (foldts (lambda (seed node)
-              (match node
-                (((or 'load-workflow 'include) new-file)
-                 (list (canonicalize-path (string-append here "/" new-file))))
-                (_ seed)))
-            (lambda (parent-seed last-kid-seed node) last-kid-seed)
-            (lambda (seed atom) seed)
-            '()
-            tree))
+  (define (file-references here thing)
+    (match thing
+      (((or 'include 'load-workflow) new-file)
+       (list (canonicalize-path (string-append here "/" new-file))))
+      ((head . tail)
+       (append (file-references here head)
+               ;; Recurse even over improper lists.
+               (let loop ((x tail))
+                 (match x
+                   ((a . b)
+                    (append (file-references here a)
+                            (loop b)))
+                   (atom '())))))
+      (something-else '())))
   (define (unknown-files current-file)
     (set! known-files (set-insert current-file known-files))
     (let* ((here (dirname current-file))

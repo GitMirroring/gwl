@@ -346,6 +346,17 @@ make-workflow
   (workflow-files
    (abs-example "include-test2.w")))
 
+(test-equal "workflow-files: does not crash on dotted lists"
+  (map abs-example
+       (list "example-workflow.w"
+             "extended-example-workflow.w"
+             "haiku.w"
+             "simple-wisp.w"
+             "include-test.w"
+             "include-test4.w"))
+  (workflow-files
+   (abs-example "include-test4.w")))
+
 (test-equal "workflow-hash: ignores whitespace changes"
   (workflow-hash
    (abs-example "include-test2.w"))
