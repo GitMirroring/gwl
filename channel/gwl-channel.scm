@@ -115,38 +115,6 @@ returns a boolean to determine whether rewriting should continue."
 (define p
   with-guix-guile-instead-of-any-guile)
 
-
-(define-public guile-config-new
-  (package
-    (name "guile-config")
-    (version "0.5.1")
-    (source
-     (origin
-       (method git-fetch)
-       (uri (git-reference
-             (url "https://gitlab.com/a-sassmannshausen/guile-config")
-             (commit version)))
-       (file-name (git-file-name name version))
-       (sha256 (base32
-                "0s708k6qnk9155bjrcy1f1v7lqhlpaj4mjip46sr3iw85hca92wz"))))
-    (build-system gnu-build-system)
-    (native-inputs
-     (list autoconf automake pkg-config texinfo))
-    (inputs (list guile-3.0))
-    (synopsis
-     "Guile application configuration parsing library.")
-    (description
-     "Guile Config is a library providing a declarative approach to
-application configuration specification.  The library provides clean
-configuration declaration forms, and processors that take care of:
-configuration file creation; configuration file parsing; command-line
-parameter parsing using getopt-long; basic GNU command-line parameter
-generation (--help, --usage, --version); automatic output generation for the
-above command-line parameters.")
-    (home-page
-     "https://gitlab.com/a-sassmannshausen/guile-config")
-    (license license:gpl3+)))
-
 (define-public gwl/devel
   (package
     (inherit gwl)
@@ -158,7 +126,7 @@ above command-line parameters.")
      (list guix
            guix-guile
            (p guile-commonmark)
-           (p guile-config-new)
+           (p guile-config)
            (p guile-drmaa)
            (p guile-gcrypt)
            (p guile-pfds)
