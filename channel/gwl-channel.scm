@@ -179,8 +179,7 @@ above command-line parameters.")
           munge
 
           ;; for make distcheck
-          texlive-base
-          texlive-amsfonts
+          texlive-scheme-basic
 
           sed
 
