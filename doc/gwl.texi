@@ -1494,14 +1494,24 @@ Generate the process scripts and build or download all dependencies,
 but do not run the workflow process scripts corresponding to the
 workflow defined in @var{file}.
 
+@cindex logging, while running workflows
 @item --log-events=@var{event},@dots{}
 @itemx -l @var{events},@dots{}
 Print messages for the comma-separated list of events.  This defaults
-to logging the events @code{error}, @code{execute} (for fatal errors)
-(for processes that are run), and @code{info} (for status
-information).  The following log events exist: @code{error},
-@code{info}, @code{execute}, @code{cache}, @code{debug}, and
-@code{guix}.  The special event type @code{all} enables all logging.
+to logging the events @code{error}, @code{execute}, and @code{info}.
+The following log events exist:
+
+@itemize
+@item @code{error}, for fatal errors
+@item @code{info}, for workflow status information
+@item @code{execute}, to show the commands that are executed
+@item @code{process}, to show the output of those commands
+@item @code{cache}, for cache hits and misses
+@item @code{debug}, for debug messages, and
+@item @code{guix}, for Guix package lookups.
+@end itemize
+
+The special event type @code{all} enables all logging.
 
 @item --dry-run
 @itemx -n
