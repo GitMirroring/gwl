@@ -26,6 +26,7 @@
   #:use-module (gwl workflows utils)
   #:use-module (gwl ui)
   #:use-module (guix monads)
+  #:use-module (guix sets)
   #:use-module (guix store)
   #:use-module (guix gexp)
   #:use-module ((guix derivations)
@@ -377,11 +378,15 @@ with the outputs of other processes."
 (define (workflow-free-inputs workflow)
   "Return a list of processes and their free inputs, i.e. inputs that
 are not provided by the outputs of any other process."
-  (let ((processes (workflow-processes workflow)))
-    (delete-duplicates
-     (lset-difference equal?
-                      (append-map process-inputs processes)
-                      (append-map process-outputs processes)))))
+  (let* ((processes (workflow-processes workflow))
+         (outs (list->set (append-map process-outputs processes))))
+    (reverse
+     (fold (lambda (input acc)
+             (if (set-contains? outs input)
+                 acc
+                 (cons input acc)))
+           '()
+           (append-map process-inputs processes)))))
 
 (define (workflow-full-name workflow)
   "Return the name and version of WORKFLOW as a string."
