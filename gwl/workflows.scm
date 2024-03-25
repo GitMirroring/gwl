@@ -1,5 +1,5 @@
 ;;; Copyright © 2016, 2017, 2018 Roel Janssen <roel@gnu.org>
-;;; Copyright © 2018, 2019, 2020, 2021, 2022 Ricardo Wurmus <rekado@elephly.net>
+;;; Copyright © 2018-2024 Ricardo Wurmus <rekado@elephly.net>
 ;;;
 ;;; This program is free software; you can redistribute it and/or modify it
 ;;; under the terms of the GNU General Public License as published by
@@ -50,6 +50,7 @@
   #:use-module (srfi srfi-26)
   #:use-module (srfi srfi-34)
   #:use-module (srfi srfi-35)
+  #:use-module (srfi srfi-71)
   #:use-module (oop goops)
   #:export (make-workflow
             workflow?
@@ -514,8 +515,7 @@ of missing files."
                 (&missing-inputs (files missing)))))))
     (missing
      ;; Try to find the files in the environment.
-     (let* ((found (filter file-exists? missing))
-            (really-missing (lset-difference equal? missing found)))
+     (let ((found really-missing (partition file-exists? missing)))
        (if (null? really-missing)
            (append inputs-map
                    (map (lambda (file) (list file file))
