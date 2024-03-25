@@ -1,5 +1,5 @@
 ;;; Copyright © 2017, 2018 Roel Janssen <roel@gnu.org>
-;;; Copyright © 2018, 2019, 2020, 2021, 2022 Ricardo Wurmus <rekado@elephly.net>
+;;; Copyright © 2018-2024 Ricardo Wurmus <rekado@elephly.net>
 ;;;
 ;;; This program is free software; you can redistribute it and/or modify it
 ;;; under the terms of the GNU General Public License as published by
@@ -510,9 +510,7 @@ error.  Return the exit status of COMMAND."
                                  (current-output-port out))
                     (call-with-new-thread
                      (lambda ()
-                       (let ((status
-                              (status:exit-val
-                               (apply system* command))))
+                       (let ((status (apply system* command)))
                          (close-port err)
                          (close-port out)
                          status))))))
