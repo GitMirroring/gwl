@@ -42,6 +42,7 @@
   #:use-module ((guix status)
                 #:select (with-status-verbosity))
 
+  #:use-module (ice-9 hash-table)
   #:use-module (ice-9 match)
   #:use-module (ice-9 format)
   #:use-module (ice-9 threads)
@@ -244,10 +245,16 @@ Use \"processes\" to specify process dependencies.~%"))
   (define (scripts-by-process)
     (let ((h (make-hash-table)))
       (for-each (lambda (process)
-                  (let ((input-files (lset-intersection
-                                      string=?
-                                      (map second inputs-map-with-extra-files)
-                                      (process-inputs process))))
+                  (let* ((target-files (let ((res (set)))
+                                         (hash-for-each (lambda (key value)
+                                                          (set-insert value res))
+                                                        inputs-map-with-extra-files)
+                                         res))
+                         (input-files (fold (lambda (input acc)
+                                              (if (set-contains? target-files input)
+                                                  (cons input acc) acc))
+                                            '()
+                                            (process-inputs process))))
                     (log-event 'debug
                                (G_ "Computing script for process `~a'~%")
                                (process-name process))
@@ -476,26 +483,26 @@ can be used in a fold over a WORKFLOW's processes."
 
 (define (inputs->map inputs)
   "Given a list of strings INPUTS of the format \"a=b\" or just \"a\",
-return a normalized mapping as a list of two element lists containing
-\"a\" and \"b\" or just \"a\" and \"a\"."
-  (map (lambda (value)
-         ;; A mapping is optional, so normalize it.
-         (if (string-contains value "=")
-             (string-split value #\=)
-             (list value value)))
-       inputs))
+return a normalized mapping as a hash table mapping
+\"a\" to \"b\" or \"a\" to \"a\", respectively."
+  (alist->hash-table
+   (map (lambda (value)
+          ;; A mapping is optional, so normalize it.
+          (if (string-contains value "=")
+              (apply cons (string-split value #\=))
+              (cons value value)))
+        inputs)))
 
 (define (prepare-inputs workflow inputs-map)
-  "Ensure that all files in the INPUTS-MAP alist exist and are linked
-to the expected locations.  Pick unspecified inputs from the
-environment.  Return either the INPUTS-MAP alist with any additionally
-used input file names added, or raise a condition containing the list
-of missing files."
-  (define-values (input-names input-files)
-    (match inputs-map
-      (() (values '() '()))
-      (_ (apply values
-                (apply zip inputs-map)))))
+  "Ensure that all files in the INPUTS-MAP hash table exist and are
+linked to the expected locations.  Pick unspecified inputs from the
+environment.  Return either the INPUTS-MAP hash table with any
+additionally used input file names added, or raise a condition
+containing the list of missing files."
+  (define input-names
+    (hash-map->list (compose car cons) inputs-map))
+  (define input-files
+    (hash-map->list (compose cdr cons) inputs-map))
   (define unspecified-inputs
     (lset-difference equal?
                      (workflow-free-inputs workflow)
@@ -509,11 +516,12 @@ of missing files."
        (()
         ;; Link all mapped input files to their target locations
         ;; TODO: ensure that target directories exist.
-        (for-each (match-lambda
-                    ((target source)
-                     (unless (file-exists? target)
-                       (link source target))))
-                  inputs-map)
+        (hash-for-each-handle (match-lambda
+                                ((target . source)
+                                 (unless (file-exists? target)
+                                   (log-event 'debug "linking~%")
+                                   (link source target))))
+                              inputs-map)
         inputs-map)
        (missing
         (raise (condition
@@ -522,9 +530,10 @@ of missing files."
      ;; Try to find the files in the environment.
      (let ((found really-missing (partition file-exists? missing)))
        (if (null? really-missing)
-           (append inputs-map
-                   (map (lambda (file) (list file file))
-                        found))
+           (begin
+             (for-each (lambda (file) (hash-set! inputs-map file file))
+                       found)
+             inputs-map)
            (raise (condition
                    (&missing-inputs (files really-missing)))))))))
 

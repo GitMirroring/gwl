@@ -1,4 +1,4 @@
-;;; Copyright © 2019, 2020, 2021, 2022 Ricardo Wurmus <rekado@elephly.net>
+;;; Copyright © 2019-2024 Ricardo Wurmus <rekado@elephly.net>
 ;;;
 ;;; This program is free software; you can redistribute it and/or modify it
 ;;; under the terms of the GNU General Public License as published by
@@ -25,7 +25,8 @@
   #:use-module (srfi srfi-26)
   #:use-module (srfi srfi-34)
   #:use-module (srfi srfi-35)
-  #:use-module (srfi srfi-64))
+  #:use-module (srfi srfi-64)
+  #:use-module (ice-9 hash-table))
 
 (test-begin "workflows")
 
@@ -150,22 +151,25 @@ make-workflow
                   (eat-salad -> p2))))))
     (workflow? wf)))
 
-(define inputs->map (@@ (gwl workflows) inputs->map))
+(define inputs->map
+  (compose (cut sort <> (lambda (a b) (string<? (car a) (car b))))
+           (cut hash-map->list list <>)
+           (@@ (gwl workflows) inputs->map)))
 (test-equal "inputs->map returns the empty list for an empty list of inputs"
   '()
   (inputs->map '()))
-(test-equal "inputs->map returns a normalized list for plain input file names"
-  '(("this" "this")
-    ("that" "that"))
+(test-equal "inputs->map returns a normalized hash table for plain input file names"
+  '(("that" "that")
+    ("this" "this"))
   (inputs->map '("this" "that")))
-(test-equal "inputs->map returns a normalized list for mapped input file names"
-  '(("this" "THIS")
-    ("that" "THAT"))
+(test-equal "inputs->map returns a normalized hash table for mapped input file names"
+  '(("that" "THAT")
+    ("this" "THIS"))
   (inputs->map '("this=THIS" "that=THAT")))
-(test-equal "inputs->map returns a normalized list for all file names"
-  '(("this" "THIS")
+(test-equal "inputs->map returns a normalized hash table for all file names"
+  '(("anything" "anything")
     ("that" "that")
-    ("anything" "anything"))
+    ("this" "THIS"))
   (inputs->map '("this=THIS" "that" "anything")))
 
 (define (wf3 prefix)
@@ -211,10 +215,10 @@ make-workflow
     (close port)
     name))
 (define (inputs-map-full prefix)
-  (list
-   (list (string-append prefix "first") input-file)
-   (list (string-append prefix "second") input-file)
-   (list (string-append prefix "fourth") input-file)))
+  (alist->hash-table
+   `((,(string-append prefix "first")  . ,input-file)
+     (,(string-append prefix "second") . ,input-file)
+     (,(string-append prefix "fourth") . ,input-file))))
 
 
 (define prepare-inputs (@@ (gwl workflows) prepare-inputs))
@@ -227,45 +231,58 @@ make-workflow
 (let ((prefix (make-prefix)))
   (test-error "prepare-inputs throws a missing-inputs condition"
               (@@ (gwl workflows) &missing-inputs)
-              (prepare-inputs (wf3 prefix) '()))
+              (prepare-inputs (wf3 prefix) (alist->hash-table '())))
   (test-equal "prepare-inputs throws a condition listing the missing input files"
     (map (cut string-append prefix <>)
          (list "first" "second" "fourth"))
     (guard (condition
             (((@@ (gwl workflows) missing-inputs-condition?) condition)
              ((@@ (gwl workflows) missing-inputs-files) condition)))
-      (prepare-inputs (wf3 prefix) '()))))
+      (prepare-inputs (wf3 prefix) (alist->hash-table '())))))
 
-(let ((prefix (make-prefix)))
+(let ((prefix (make-prefix))
+      (sorted (lambda (items)
+                (let ((alist (hash-map->list list items)))
+                  (sort alist
+                        (lambda (a b) (string<? (car a) (car b))))))))
   ;; Create all undeclared files
   (for-each (lambda (name)
               (with-output-to-file (string-append prefix name)
                 (lambda () (display name))))
             (list "first" "second" "fourth"))
   (test-equal "prepare-inputs adds found files to an empty inputs-map"
-    (map (lambda (name)
-           (let ((file-name (string-append prefix name)))
-             (list file-name file-name)))
-         (list "first" "second" "fourth"))
-    (prepare-inputs (wf3 prefix) '())))
+    (sorted
+     (alist->hash-table
+      (map (lambda (name)
+             (let ((file-name (string-append prefix name)))
+               (cons file-name file-name)))
+           (list "first" "second" "fourth"))))
+    (sorted
+     (prepare-inputs (wf3 prefix) (alist->hash-table '())))))
 
 (let* ((prefix (make-prefix))
-       (incomplete-inputs-map
-        (list
-         (list (string-append prefix "first") input-file))))
+       (sorted (lambda (items)
+                 (let ((alist (hash-map->list list items)))
+                   (sort alist
+                         (lambda (a b) (string<? (car a) (car b)))))))
+       (incomplete-inputs-alist
+        `((,(string-append prefix "first") . ,input-file))))
   ;; Create undeclared files
   (for-each (lambda (name)
               (with-output-to-file (string-append prefix name)
                 (lambda () (display name))))
             (list "second" "fourth"))
   (test-equal "prepare-inputs adds found files to the incomplete inputs-map"
-    (append incomplete-inputs-map
-            (map (lambda (name)
-                   (let ((file-name (string-append prefix name)))
-                     (list file-name file-name)))
-                 (list "second" "fourth")))
-    (prepare-inputs (wf3 prefix)
-                    incomplete-inputs-map)))
+    (sorted
+     (alist->hash-table
+      (append incomplete-inputs-alist
+              (map (lambda (name)
+                     (let ((file-name (string-append prefix name)))
+                       (cons file-name file-name)))
+                   (list "second" "fourth")))))
+    (sorted
+     (prepare-inputs (wf3 prefix)
+                     (alist->hash-table incomplete-inputs-alist)))))
 
 (test-equal "make-workflow rejects invalid field names 1/3"
   '("workflow" (garbage))

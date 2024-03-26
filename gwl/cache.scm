@@ -1,4 +1,4 @@
-;;; Copyright © 2019, 2020, 2021, 2022 Ricardo Wurmus <rekado@elephly.net>
+;;; Copyright © 2019-2024 Ricardo Wurmus <rekado@elephly.net>
 ;;;
 ;;; This program is free software; you can redistribute it and/or modify it
 ;;; under the terms of the GNU General Public License as published by
@@ -33,6 +33,7 @@
                 #:select (get-bytevector-all))
   #:use-module ((gcrypt hash)
                 #:select (sha256 hash-algorithm file-hash))
+  #:use-module (ice-9 hash-table)
   #:use-module (ice-9 match)
   #:use-module (srfi srfi-1)
   #:use-module (srfi srfi-26)
@@ -102,20 +103,18 @@ large files can be acceptable as it only has to be done once."
    (file-hash (hash-algorithm sha256) file-name)))
 
 (define (workflow->data-hashes workflow processes free-inputs-map scripts-table)
-  "Return an alist associating each of the WORKFLOW's ordered list of
-PROCESSES with the hash of all the process scripts used to generate
-their outputs.  FREE-INPUTS-MAP is an alist of input names to file
+  "Return a hash table associating each of the WORKFLOW's ordered list
+of PROCESSES with the hash of all the process scripts used to generate
+their outputs.  FREE-INPUTS-MAP is a hash table of input names to file
 names that must be considered when computing the hash."
   (define graph (workflow-restrictions workflow))
   (define (process-free-inputs process)
-    (filter-map (lambda (input)
-                  (and=> (assoc-ref free-inputs-map input) first))
+    (filter-map (cut hash-ref free-inputs-map <>)
                 (process-inputs process)))
   (define input-hashes
-    (map (match-lambda
-           ((name file-name)
-            (cons file-name (hash-input-file* file-name))))
-         free-inputs-map))
+    (hash-map->list (lambda (name file-name)
+                      (cons file-name (hash-input-file* file-name)))
+                    free-inputs-map))
   ;; Compute hashes for chains of scripts.
   (define (kons process acc)
     (cons (cons process
@@ -127,13 +126,14 @@ names that must be considered when computing the hash."
                         (append-map (cut assoc-ref acc <>)
                                     (or (assoc-ref graph process) '()))))
           acc))
-  (map (match-lambda
-         ((process . hashes)
-          (cons process
-                (bytevector->base32-string
-                 (sha256
-                  (u8-list->bytevector hashes))))))
-       (fold kons input-hashes processes)))
+  (alist->hash-table
+   (map (match-lambda
+          ((process . hashes)
+           (cons process
+                 (bytevector->base32-string
+                  (sha256
+                   (u8-list->bytevector hashes))))))
+        (fold kons input-hashes processes))))
 
 (define (make-process->cache-prefix workflow free-inputs-map ordered-processes
                                     scripts-table)
@@ -148,7 +148,7 @@ prefix for its outputs."
                                        free-inputs-map
                                        scripts-table)))
     (lambda (process)
-      (and=> (assoc-ref hashes process)
+      (and=> (hash-ref hashes process)
              (cut string-append (%cache-root) "/" <> "/")))))
 
 (define (directory? file)
