@@ -1,5 +1,5 @@
 ;;; Copyright © 2016, 2017  Roel Janssen <roel@gnu.org>
-;;; Copyright © 2021 Ricardo Wurmus <rekado@elephly.net>
+;;; Copyright © 2021, 2025 Ricardo Wurmus <rekado@elephly.net>
 ;;;
 ;;; This program is free software: you can redistribute it and/or
 ;;; modify it under the terms of the GNU Affero General Public License
@@ -23,9 +23,9 @@
   (page-root-template "Guix Workflow Language" request-path
    `((h1 "Get in Touch!")
      (p "For real-time support from the community, you can connect to
-the " (code "#guix-hpc") " channel on irc.freenode.net.  There you can
-get help about anything related to GNU Guix and the Guix Workflow
-Language in an HPC context.
+the " (code "#guix-hpc") " channel on " (a (@ (href "https://libera.chat")) "Libera.chat")
+".  There you can get help about anything related to GNU Guix and the
+Guix Workflow Language in an HPC context.
 
 The " (code "#guix-hpc") " channel is logged. Previous conversations
 can be browsed online. See the "
